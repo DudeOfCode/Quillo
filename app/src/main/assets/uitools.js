@@ -53,7 +53,7 @@ const css=document.createElement('style');css.textContent='#tmenu [data-m=both]{
 let mode=null,vis=false;
 const R=()=>window.__selFrozen&&window.__keepSel&&saved&&saved.collapsed?window.__keepSel:saved;
 function rangeRect(r){let b=r.getClientRects();b=b.length?b[0]:r.getBoundingClientRect();const all=r.getBoundingClientRect();return{top:b.top,bottom:(r.getClientRects().length?[...r.getClientRects()].pop().bottom:all.bottom),left:all.left,right:all.right,w:all.width}}
-function want(){if(tmode==='off')return null;if(document.getElementById('isel')&&document.getElementById('isel').classList.contains('on'))return null;
+function want(){if(tmode==='off'||(document.getElementById('frbar')&&document.getElementById('frbar').classList.contains('on')))return null;if(document.getElementById('isel')&&document.getElementById('isel').classList.contains('on'))return null;
  if(document.getElementById('iedit')&&document.getElementById('iedit').classList.contains('on'))return null;
  const r=R();if(!r||!ed.contains(r.commonAncestorContainer))return null;
  const focused=document.activeElement===ed||window.__selFrozen;

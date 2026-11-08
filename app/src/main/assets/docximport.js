@@ -13,9 +13,9 @@ const f2=n=>+n.toFixed(2);
 let TH={minor:'Calibri',major:'Calibri Light'};
 /* fonts: metric-compatible web fonts are bundled so line breaks match Word */
 const FM={calibri:'Calibri,Carlito,sans-serif','calibri light':'Calibri,Carlito,sans-serif','times new roman':"'Times New Roman',Tinos,serif",arial:'Arial,Arimo,sans-serif',cambria:'Cambria,Caladea,serif','courier new':"'Courier New',Cousine,monospace",aptos:'Calibri,Carlito,sans-serif'};
-const LHF={calibri:1.22,'calibri light':1.22,'times new roman':1.15,arial:1.15,cambria:1.17,'courier new':1.13,aptos:1.22};
+const LHF={calibri:1.2207,'calibri light':1.2207,'times new roman':1.1499,arial:1.1499,cambria:1.1719,'courier new':1.1328,aptos:1.2207};
 const fam=f=>FM[f.toLowerCase()]||`'${f}',Calibri,Carlito,sans-serif`;
-const lhf=f=>LHF[(f||'').toLowerCase()]||1.2;
+const lhf=f=>LHF[(f||'').toLowerCase()]||1.2207;
 const HL={yellow:'#ffff00',green:'#00ff00',cyan:'#00ffff',magenta:'#ff00ff',blue:'#0000ff',red:'#ff0000',darkBlue:'#000080',darkCyan:'#008080',darkGreen:'#008000',darkMagenta:'#800080',darkRed:'#800000',darkYellow:'#808000',darkGray:'#808080',lightGray:'#c0c0c0',black:'#000000'};
 
 function rpr(e,o={}){if(!e)return o;
