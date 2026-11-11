@@ -122,21 +122,6 @@ secrets.
 The editor's core — typing, formatting, tables, images, pagination, autosave
 (via local storage), light/dark theme — runs **100% offline on the device**.
 
-Four features rely on JavaScript libraries loaded from a CDN, so they need an
-internet connection the first time they run:
-
-| Feature            | Library            |
-|--------------------|--------------------|
-| Open `.docx`       | mammoth 1.6.0      |
-| Save `.docx`       | docx 8.5.0         |
-| Export PDF         | html2canvas 1.4.1 + jsPDF 2.5.1 |
-
-This is why the app requests the `INTERNET` permission. To make these fully
-offline as well, download the four scripts into `app/src/main/assets/vendor/`
-and change the four `<script src="https://...">` tags at the top of
-`index.html` to point at `vendor/…`. (The build sandbox had no network access,
-so the libraries could not be bundled automatically.)
-
 ## Verification status
 
 The project structure, Kotlin, Gradle config and the HTML/JS were written and
