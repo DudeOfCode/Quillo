@@ -24,7 +24,7 @@ Quillo is an Android word processor for `.docx` files: real pages, sections with
 
 ## Writing & pages
 
-![Quillo – writing & pages](screenshots/sheets/sheet-1-documents-and-pages.png)
+![Quillo – writing & pages](app/src/main/assets/Screenshots/screenshots/sheets/sheet-1-documents-and-pages.png)
 
 | Screenshot | What it shows |
 |---|---|
@@ -64,28 +64,28 @@ Quillo is an Android word processor for `.docx` files: real pages, sections with
 ![Quillo – find, contents & page setup](app/src/main/assets/Screenshots/screenshots/sheets/sheet-4-find-contents-page-setup.png)
 
 
-app/src/main/assets/Screenshots/
+
 | Screenshot | What it shows |
 |---|---|
-| <img src="screenshots/17-find-and-highlight.png" width="150"> | Find with live highlights |
-| <img src="screenshots/18-find-replace-page-range.png" width="150"> | Replace in a page range |
-| <img src="screenshots/20-contents-dialog.png" width="150"> | Contents dialog |
-| <img src="screenshots/19-page-tab-paper-margins-sections.png" width="150"> | Paper, margins, header / footer |
-| <img src="screenshots/19b-page-tab-numbering.png" width="150"> | Sections and page numbers |
-| <img src="screenshots/10-insert-tab.png" width="150"> | Insert: table, image, link, breaks, contents |
+| <img src="app/src/main/assets/Screenshots/screenshots/17-find-and-highlight.png" width="150"> | Find with live highlights |
+| <img src="app/src/main/assets/Screenshots/screenshots/18-find-replace-page-range.png" width="150"> | Replace in a page range |
+| <img src="app/src/main/assets/Screenshots/screenshots/20-contents-dialog.png" width="150"> | Contents dialog |
+| <img src="app/src/main/assets/Screenshots/screenshots/19-page-tab-paper-margins-sections.png" width="150"> | Paper, margins, header / footer |
+| <img src="app/src/main/assets/Screenshots/screenshots/19b-page-tab-numbering.png" width="150"> | Sections and page numbers |
+| <img src="app/src/main/assets/Screenshots/screenshots/10-insert-tab.png" width="150"> | Insert: table, image, link, breaks, contents |
 
 ## Everyday tools & dark mode
 
-![Quillo – everyday tools & dark mode](screenshots/sheets/sheet-5-tools-and-dark-mode.png)
+![Quillo – everyday tools & dark mode](app/src/main/assets/Screenshots/screenshots/sheets/sheet-5-tools-and-dark-mode.png)
 
 | Screenshot | What it shows |
 |---|---|
-| <img src="screenshots/22-save-as-menu.png" width="150"> | Save as .docx / PDF, save folder |
-| <img src="screenshots/23-page-chip-while-scrolling.png" width="150"> | Page indicator while scrolling |
-| <img src="screenshots/24-status-panel-zoom.png" width="150"> | Status panel and zoom |
-| <img src="screenshots/25-keyboard-toggle-button.png" width="150"> | Keyboard toggle button |
-| <img src="screenshots/26-dark-mode-document.png" width="150"> | Dark mode |
-| <img src="screenshots/27-dark-mode-ribbon.png" width="150"> | Dark mode ribbon |
+| <img src="app/src/main/assets/Screenshots/screenshots/22-save-as-menu.png" width="150"> | Save as .docx / PDF, save folder |
+| <img src="app/src/main/assets/Screenshots/screenshots/23-page-chip-while-scrolling.png" width="150"> | Page indicator while scrolling |
+| <img src="app/src/main/assets/Screenshots/screenshots/24-status-panel-zoom.png" width="150"> | Status panel and zoom |
+| <img src="app/src/main/assets/Screenshots/screenshots/25-keyboard-toggle-button.png" width="150"> | Keyboard toggle button |
+| <img src="app/src/main/assets/Screenshots/screenshots/26-dark-mode-document.png" width="150"> | Dark mode |
+| <img src="app/src/main/assets/Screenshots/screenshots/27-dark-mode-ribbon.png" width="150"> | Dark mode ribbon |
 
 ## Dark mode
 
