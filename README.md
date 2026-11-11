@@ -55,6 +55,7 @@ Quillo is an Android word processor for `.docx` files: real pages, sections with
 | <img src="app/src/main/assets/Screenshots/screenshots/11-table-tab-and-handles.png" width="150"> | Table tools and handles |
 | <img src="app/src/main/assets/Screenshots/screenshots/12-table-column-selected.png" width="150"> | Tap a column letter to select it |
 | <img src="app/src/main/assets/Screenshots/screenshots/13-table-row-selected.png" width="150"> | Tap a row number to select it |
+| You can hide and edit table borders and also remove and add columns and rows|
 | <img src="app/src/main/assets/Screenshots/screenshots/14-table-drag-to-move.png" width="150"> | Drag the 4-arrow handle to move a table |
 | <img src="app/src/main/assets/Screenshots/screenshots/15-image-handles-and-menu.png" width="150"> | Image handles + menu |
 | <img src="app/src/main/assets/Screenshots/screenshots/16-image-editor-crop-adjust.png" width="150"> | Edit image: crop & adjust |
