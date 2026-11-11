@@ -17,6 +17,8 @@ per-section page numbering — all rendered inside a redesigned, icon-driven UI.
     downloads and writes them to **Downloads/Quillo/**.
 - `.github/workflows/android.yml` — CI that builds a debug APK in the cloud.
 
+app/src/main/assets/Screenshots/SCREENSHOTS.md
+
 ## Build it
 
 ### Option A — one command (needs JDK 17 + Android SDK + internet)
