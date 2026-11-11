@@ -90,7 +90,7 @@ Quillo is an Android word processor for `.docx` files: real pages, sections with
 
 ## Dark mode
 
-| <img src="app/src/main/assets/Screenshots/screenshots/26-dark-mode-document.png" width="180"> | <img src="screenshots/27-dark-mode-ribbon.png" width="180"> | <img src="app/src/main/assets/Screenshots/screenshots/28-dark-mode-selection-menu.png" width="180"> |
+| <img src="app/src/main/assets/Screenshots/screenshots/26-dark-mode-document.png" width="180"> | <img src="app/src/main/assets/Screenshots/screenshots/27-dark-mode-ribbon.png" width="180"> | <img src="app/src/main/assets/Screenshots/screenshots/28-dark-mode-selection-menu.png" width="180"> |
 |---|---|---|
 
 ## Build it
