@@ -28,41 +28,43 @@ Quillo is an Android word processor for `.docx` files: real pages, sections with
 
 | Screenshot | What it shows |
 |---|---|
-| <img src="screenshots/01-document-cover-page.png" width="150"> | Real pages, margins & corner marks |
-| <img src="screenshots/02-table-of-contents.png" width="150"> | Automatic table of contents |
-| <img src="screenshots/03-body-table-and-figure.png" width="150"> | Tables and images in the page flow |
-| <img src="screenshots/21-section-break-and-page-numbers.png" width="150"> | Section break: roman → normal numbering |
+| <img src="app/src/main/assets/Screenshots/screenshots/01-document-cover-page.png" width="150"> | Real pages, margins & corner marks |
+| <img src="app/src/main/assets/Screenshots/screenshots/02-table-of-contents.png" width="150"> | Automatic table of contents |
+| <img src="app/src/main/assets/Screenshots/screenshots/03-body-table-and-figure.png" width="150"> | Tables and images in the page flow |
+| <img src="app/src/main/assets/Screenshots/screenshots/21-section-break-and-page-numbers.png" width="150"> | Section break: roman → normal numbering |
 
 ## Formatting & selection
 
-![Quillo – formatting & selection](screenshots/sheets/sheet-2-formatting-and-selection.png)
+![Quillo – formatting & selection](app/src/main/assets/Screenshots/screenshots/sheets/sheet-2-formatting-and-selection.png)
 
 | Screenshot | What it shows |
 |---|---|
-| <img src="screenshots/04-home-ribbon-format.png" width="150"> | Fonts, spacing, styles, colours, alignment |
-| <img src="screenshots/05-home-ribbon-case-tab-find.png" width="150"> | Case, Tab and Find tools |
-| <img src="screenshots/06-selection-menu.png" width="150"> | Floating selection menu |
-| <img src="screenshots/07-selection-menu-expanded.png" width="150"> | Menu expanded: select page / section, format |
-| <img src="screenshots/08-highlight-toggle.png" width="150"> | Highlight – tap again to remove |
-| <img src="screenshots/09-selection-menu-folded.png" width="150"> | Fold the menu into one button |
+| <img src="app/src/main/assets/Screenshots/screenshots/04-home-ribbon-format.png" width="150"> | Fonts, spacing, styles, colours, alignment |
+| <img src="app/src/main/assets/Screenshots/screenshots/05-home-ribbon-case-tab-find.png" width="150"> | Case, Tab and Find tools |
+| <img src="app/src/main/assets/Screenshots/screenshots/06-selection-menu.png" width="150"> | Floating selection menu |
+| <img src="app/src/main/assets/Screenshots/screenshots/07-selection-menu-expanded.png" width="150"> | Menu expanded: select page / section, format |
+| <img src="app/src/main/assets/Screenshots/screenshots/08-highlight-toggle.png" width="150"> | Highlight – tap again to remove |
+| <img src="app/src/main/assets/Screenshots/screenshots/09-selection-menu-folded.png" width="150"> | Fold the menu into one button |
 
 ## Tables & images
 
-![Quillo – tables & images](screenshots/sheets/sheet-3-tables-and-images.png)
+![Quillo – tables & images](app/src/main/assets/Screenshots/screenshots/sheets/sheet-3-tables-and-images.png)
 
 | Screenshot | What it shows |
 |---|---|
-| <img src="screenshots/11-table-tab-and-handles.png" width="150"> | Table tools and handles |
-| <img src="screenshots/12-table-column-selected.png" width="150"> | Tap a column letter to select it |
-| <img src="screenshots/13-table-row-selected.png" width="150"> | Tap a row number to select it |
-| <img src="screenshots/14-table-drag-to-move.png" width="150"> | Drag the 4-arrow handle to move a table |
-| <img src="screenshots/15-image-handles-and-menu.png" width="150"> | Image handles + menu |
-| <img src="screenshots/16-image-editor-crop-adjust.png" width="150"> | Edit image: crop & adjust |
+| <img src="app/src/main/assets/Screenshots/screenshots/11-table-tab-and-handles.png" width="150"> | Table tools and handles |
+| <img src="app/src/main/assets/Screenshots/screenshots/12-table-column-selected.png" width="150"> | Tap a column letter to select it |
+| <img src="app/src/main/assets/Screenshots/screenshots/13-table-row-selected.png" width="150"> | Tap a row number to select it |
+| <img src="app/src/main/assets/Screenshots/screenshots/14-table-drag-to-move.png" width="150"> | Drag the 4-arrow handle to move a table |
+| <img src="app/src/main/assets/Screenshots/screenshots/15-image-handles-and-menu.png" width="150"> | Image handles + menu |
+| <img src="app/src/main/assets/Screenshots/screenshots/16-image-editor-crop-adjust.png" width="150"> | Edit image: crop & adjust |
 
 ## Find, contents & page setup
 
-![Quillo – find, contents & page setup](screenshots/sheets/sheet-4-find-contents-page-setup.png)
+![Quillo – find, contents & page setup](app/src/main/assets/Screenshots/screenshots/sheets/sheet-4-find-contents-page-setup.png)
 
+
+app/src/main/assets/Screenshots/
 | Screenshot | What it shows |
 |---|---|
 | <img src="screenshots/17-find-and-highlight.png" width="150"> | Find with live highlights |
