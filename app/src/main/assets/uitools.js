@@ -199,14 +199,14 @@ if(blk)['h4','h5','h6'].forEach(v=>{if(![...blk.options].some(o=>o.value==v))blk
 const BL=/^(P|DIV|H[1-6]|LI|TD|TH|BLOCKQUOTE)$/;
 function upd(){raf=0;const s=getSelection();if(!s.rangeCount||!ed.contains(s.anchorNode)||document.activeElement!==ed||window.__selFrozen)return;
  let n=s.anchorNode;const el=n.nodeType==3?n.parentElement:n;let b=el;while(b&&b!==ed&&!BL.test(b.tagName))b=b.parentElement;
- if(blk&&b&&b!==ed){const t=/^H[1-6]$/.test(b.tagName)?b.tagName.toLowerCase():'p';blk.value=t}
+ if(blk&&b&&b!==ed){let t=/^H[1-6]$/.test(b.tagName)?b.tagName.toLowerCase():'p';if(b.dataset&&b.dataset.cap&&[...blk.options].some(o=>o.value==='cap:'+b.dataset.cap))t='cap:'+b.dataset.cap;blk.value=t}
  if(!el)return;const cs=getComputedStyle(el);
  if(ff){const fam=(cs.fontFamily.split(',')[0]||'').replace(/["']/g,'').trim();let o=[...ff.options].find(x=>x.text.toLowerCase()==fam.toLowerCase());
   if(!o&&fam){if(tmpF)tmpF.remove();tmpF=o=new Option(fam,fam);ff.add(o)}if(o)ff.value=o.value}
  if(fs){const pt=Math.round(parseFloat(cs.fontSize)*0.75*2)/2,v=String(pt);let o=[...fs.options].find(x=>x.value==v||x.text==v);
   if(!o&&pt){if(tmpS)tmpS.remove();tmpS=o=new Option(v,v);const i=[...fs.options].findIndex(x=>+x.value>pt);i<0?fs.add(o):fs.add(o,i)}if(o)fs.value=o.value}
  document.querySelectorAll('.p [data-c]').forEach(btn=>{const c=btn.dataset.c;if(/^(bold|italic|underline|strikeThrough|subscript|superscript|justifyLeft|justifyCenter|justifyRight|justifyFull|insertUnorderedList|insertOrderedList)$/.test(c)){let on=false;try{on=document.queryCommandState(c)}catch(e){}btn.classList.toggle('act',!!on)}})}
-document.addEventListener('selectionchange',()=>{if(!raf)raf=requestAnimationFrame(upd)});
+document.addEventListener('selectionchange',()=>{if(!raf)raf=requestAnimationFrame(upd)});window.__upd=()=>{if(!raf)raf=requestAnimationFrame(upd)};
 ed.addEventListener('input',()=>{if(!raf)raf=requestAnimationFrame(upd)});ed.addEventListener('focus',()=>{if(!raf)raf=requestAnimationFrame(upd)});
 if(blk)blk.addEventListener('change',()=>setTimeout(()=>{if(!raf)raf=requestAnimationFrame(upd)},60));
 })();

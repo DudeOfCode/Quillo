@@ -4,7 +4,7 @@
 (function(){
 const $=s=>document.querySelector(s);
 const DEF={title:'Table of Contents',levels:3,nums:true,right:true,leader:'dots',smart:true};
-let busy=false,lastSig='',uid=0,timer=null;
+let busy=false,uid=0,timer=null;
 const css=document.createElement('style');css.textContent=`
 #ed p.toc-title{margin:0;padding:0 0 8px;font:700 21.33px/1.25 Calibri,Carlito,sans-serif;color:#2f5496;user-select:none;cursor:pointer;text-align:left;text-indent:0}
 #ed p.toc-e{margin-right:0;padding:0 0 6.67px;display:flex;align-items:baseline;font:14.67px/1.3 Calibri,Carlito,sans-serif;color:#000;user-select:none;cursor:pointer;white-space:normal;text-align:left;text-indent:0;margin-top:0;margin-bottom:0}
@@ -26,8 +26,21 @@ const css=document.createElement('style');css.textContent=`
 #tocdlg .btns button{flex:1;min-width:80px;height:40px;border-radius:10px;border:1px solid #cdd3df;background:#f3f5fa;font:600 14px system-ui;color:#111}#tocdlg .btns .pri{background:#2f6fed;border-color:#2f6fed;color:#fff}#tocdlg .btns .dng{color:#c0392b}`;
 document.head.appendChild(css);
 
-const tocEls=()=>[...ed.children].filter(e=>e.dataset&&e.dataset.toc);
-const getOpts=()=>{const t=tocEls().find(e=>e.dataset.opts);try{return t?JSON.parse(t.dataset.opts):null}catch(e){return null}};
+/* groups: '1' = table of contents, 'cat:<key>' = a list built from captions (figures, tables, appendices, plates ...) */
+const tocEls=g=>[...ed.children].filter(e=>e.dataset&&e.dataset.toc&&(g===undefined||e.dataset.toc===g));
+const groups=()=>[...new Set(tocEls().map(e=>e.dataset.toc))];
+const getOpts=(g='1')=>{const t=tocEls(g).find(e=>e.dataset.opts);try{return t?JSON.parse(t.dataset.opts):null}catch(e){return null}};
+const grp=o=>o.kind==='cat'?'cat:'+o.key:'1';
+/* ---------- list types: Figure / Table / Appendix are built in, more (Plate, Chart ...) can be added ---------- */
+const BUILTIN=[{key:'figure',label:'Figure',title:'List of Figures',rx:'fig(?:ure)?\\.?'},{key:'table',label:'Table',title:'List of Tables',rx:'tables?'},{key:'appendix',label:'Appendix',title:'List of Appendices',rx:'appendix|appendices'}];
+let custom=[];try{custom=JSON.parse(localStorage.getItem('quillo-cats')||'[]')}catch(e){}
+const cats=()=>BUILTIN.concat(custom),catBy=k=>cats().find(c=>c.key===k);
+const plural=l=>/(s|x|ch|sh)$/i.test(l)?l+'es':/[^aeiou]y$/i.test(l)?l.slice(0,-1)+'ies':l+'s';
+function addCat(label,persist=true){label=label.trim().replace(/\s+/g,' ');if(!label)return null;const key=label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||('c'+Date.now());
+ let c=catBy(key);if(c)return c;c={key,label,title:'List of '+plural(label),rx:label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')};custom.push(c);
+ if(persist){try{localStorage.setItem('quillo-cats',JSON.stringify(custom))}catch(e){}}styleOptions();return c}
+function docCats(){groups().forEach(g=>{if(g.startsWith('cat:')){const o=getOpts(g);if(o&&o.label&&!catBy(o.key)){custom.push({key:o.key,label:o.label,title:o.title,rx:o.rx||o.label});}}})}
+
 /* ---------- smart heading detection: real headings + "CHAPTER ONE", "1. Title", "1.1 Title", "1.1.1 Title", "A. Title", ABSTRACT, REFERENCES ... ---------- */
 const NUMW='one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty';
 const reCh=new RegExp('^(chapter|part|unit)\\s+([0-9]+|[ivxlc]+|'+NUMW+')\\b[\\s:.\\u2013\\u2014-]*(.*)$','i');
@@ -59,14 +72,27 @@ function collect(lv,smart){const items=[];
  let prev=null,seen1=false;items.forEach(it=>{if(it.letter)it.lv=Math.min(6,(prev?prev.lv:1)+1);else{if(it.unn&&it.lv==2&&!seen1)it.lv=1;prev=it}if(it.lv==1)seen1=true});
  return items.filter(it=>it.lv<=lv)}
 const headings=lv=>collect(lv,true).map(i=>i.el);
+const isItalic=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.textContent.trim())return getComputedStyle(n.parentElement).fontStyle==='italic'}return false};
+function isCaption(b,t,c){const m=t.match(new RegExp('^(?:'+c.rx+')\\s*(\\d+(?:[.\\-]\\d+)*|[A-Za-z0-9]{1,3})\\b','i'));if(!m)return false;const id=m[1];if(!/^\d/.test(id)&&!/^[A-Z0-9]{1,3}$/.test(id))return false;
+ const rest=t.slice(m[0].length),words=t.split(' ').length,punct=!rest.trim()||/^\s*[:.\-–—]/.test(rest);
+ if(c.key==='appendix'){const e=emph(b,t);return words<=16&&(punct||e.bold||e.caps||/^H[1-6]$/.test(b.tagName))}
+ if(punct)return words<=40;const e=emph(b,t);return words<=24&&(getComputedStyle(b).textAlign==='center'||e.bold||isItalic(b))}
+function collectCat(c,auto){const out=[];
+ [...ed.querySelectorAll('p,div,h1,h2,h3,h4,h5,h6')].filter(b=>!b.closest('[data-toc]')&&!b.classList.contains('sb')&&!b.classList.contains('pb')&&!b.querySelector('p,div,h1,h2,h3,h4,h5,h6,table,ul,ol')).forEach(b=>{
+  const t=txtOf(b);if(!t||t.length>240)return;
+  if(b.dataset.cap){if(b.dataset.cap===c.key)out.push({el:b,text:t,lv:1});return}
+  if(auto&&isCaption(b,t,c))out.push({el:b,text:t,lv:1})});
+ return out}
 function pageOf(el){const PR=paper.getBoundingClientRect(),k=PR.width/paper.offsetWidth,H=dim()[1],r=el.getBoundingClientRect();return Math.max(0,Math.floor(((r.top-PR.top)/k+2)/H))}
 const label=p=>(window.__pgLabels&&window.__pgLabels[p])||String(p+1);
-const mk=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;e.dataset.toc='1';e.contentEditable='false';return e};
-function build(o,nums){const out=[],t=mk('p','toc-title');t.dataset.opts=JSON.stringify(o);t.dataset.kn='1';t.textContent=o.title||'Table of Contents';out.push(t);
- ed.querySelectorAll('[data-hlv]').forEach(e=>e.removeAttribute('data-hlv'));
- const hs=collect(o.levels,o.smart!==false);
- if(!hs.length){const e=mk('p','toc-e toc-empty');e.dataset.lv='1';e.textContent='No table of contents entries found. Apply Heading styles, or number your titles (CHAPTER ONE, 1.1, 1.1.1), then tap here and choose Update.';out.push(e)}
- hs.forEach(it=>{const h=it.el,id=h.dataset.hid||(h.dataset.hid='h'+(++uid)+Math.random().toString(36).slice(2,6)),lv=it.lv,e=mk('p','toc-e');if(it.smart)h.dataset.hlv=lv;
+const mk=(tag,cls,g='1')=>{const e=document.createElement(tag);e.className=cls;e.dataset.toc=g;e.contentEditable='false';return e};
+function build(o,nums,g){const out=[],t=mk('p','toc-title',g);t.dataset.opts=JSON.stringify(o);t.dataset.kn='1';t.textContent=o.title||'Table of Contents';out.push(t);
+ let hs;
+ if(o.kind==='cat'){hs=collectCat(o,o.smart!==false);
+  if(!hs.length){const e=mk('p','toc-e toc-empty',g);e.dataset.lv='1';e.textContent='No '+plural(o.label.toLowerCase())+' found. Start captions with "'+o.label+' 1:" or choose "'+o.label+' caption" in the paragraph style box, then tap here and choose Update.';out.push(e)}}
+ else{ed.querySelectorAll('[data-hlv]').forEach(e=>e.removeAttribute('data-hlv'));hs=collect(o.levels,o.smart!==false);
+  if(!hs.length){const e=mk('p','toc-e toc-empty',g);e.dataset.lv='1';e.textContent='No table of contents entries found. Apply Heading styles, or number your titles (CHAPTER ONE, 1.1, 1.1.1), then tap here and choose Update.';out.push(e)}}
+ hs.forEach(it=>{const h=it.el,id=h.dataset.hid||(h.dataset.hid='h'+(++uid)+Math.random().toString(36).slice(2,6)),lv=it.lv,e=mk('p','toc-e',g);if(it.smart&&o.kind!=='cat')h.dataset.hlv=lv;
   e.dataset.t=id;e.dataset.lv=lv;e.dataset.leader=o.leader;e.style.marginLeft=((lv-1)*14.67)+'px';
   const s=document.createElement('span');s.className='toc-t';s.textContent=it.text;e.appendChild(s);
   if(o.nums){const d=document.createElement('span');d.className='toc-d';d.dataset.l=o.right?o.leader:'none';if(!o.right)d.classList.add('toc-gap');e.appendChild(d);
@@ -75,42 +101,85 @@ function build(o,nums){const out=[],t=mk('p','toc-title');t.dataset.opts=JSON.st
  return out}
 function setNums(){let ch=false;tocEls().forEach(e=>{if(!e.dataset.t)return;const h=ed.querySelector('[data-hid="'+e.dataset.t+'"]'),n=e.querySelector('.toc-n');if(!h||!n)return;
  const lab=label(pageOf(h));if(n.textContent!==lab){n.textContent=lab;ch=true}});return ch}
-const sig=o=>JSON.stringify(collect(o.levels,o.smart!==false).map(i=>[i.lv,i.text,label(pageOf(i.el))]));
+const sig=o=>JSON.stringify((o.kind==='cat'?collectCat(o,o.smart!==false):collect(o.levels,o.smart!==false)).map(i=>[i.lv,i.text,label(pageOf(i.el))]));
+const lastSig={};
 function refresh(o,quiet){if(busy)return;busy=true;
- try{const old=tocEls(),nums={};old.forEach(e=>{if(e.dataset.t){const n=e.querySelector('.toc-n');if(n)nums[e.dataset.t]=n.textContent}});
-  const els=build(o,nums);
+ try{const g=grp(o),old=tocEls(g),nums={};old.forEach(e=>{if(e.dataset.t){const n=e.querySelector('.toc-n');if(n)nums[e.dataset.t]=n.textContent}});
+  const els=build(o,nums,g);
   if(old.length){old[0].before(...els);old.forEach(e=>e.remove())}
   else{restore();const b=curBlock();if(b)b.after(...els);else ed.prepend(...els)}
   layout();for(let i=0;i<4;i++){if(!setNums())break;layout()}
-  lastSig=sig(o);if(!quiet)toast('Table of contents updated')}
+  lastSig[g]=sig(o);if(!quiet)toast((o.kind==='cat'?o.title:'Table of contents')+' updated')}
  finally{busy=false}}
+function refreshAll(quiet){groups().forEach(g=>{const o=getOpts(g);if(o)refresh(o,quiet)})}
 /* keep page numbers right while the document changes */
 const _layout=window.layout;
-window.layout=function(){const r=_layout.apply(this,arguments);if(!busy&&tocEls().length){clearTimeout(timer);timer=setTimeout(()=>{const o=getOpts();if(o&&!busy&&sig(o)!==lastSig)refresh(o,true)},1300)}return r};
-for(const n of['expDocx','expPdf']){const f=window[n];if(typeof f=='function')window[n]=async function(){const o=getOpts();if(o&&!busy)refresh(o,true);return f.apply(this,arguments)}}
+window.layout=function(){const r=_layout.apply(this,arguments);if(!busy&&tocEls().length){clearTimeout(timer);timer=setTimeout(()=>{if(busy)return;groups().forEach(g=>{const o=getOpts(g);if(o&&sig(o)!==lastSig[g])refresh(o,true)})},1300)}return r};
+for(const n of['expDocx','expPdf']){const f=window[n];if(typeof f=='function')window[n]=async function(){if(!busy)refreshAll(true);return f.apply(this,arguments)}}
 
 /* ---------- dialog ---------- */
 const dlg=document.createElement('div');dlg.id='tocdlg';
-dlg.innerHTML=`<div class="card"><h3>Table of contents</h3>
-<div class="pre"><button data-p="Contents"><b>Automatic Table 1</b><i>Contents</i><i>Heading 1<em>1</em></i><i>&nbsp;&nbsp;Heading 2<em>2</em></i></button><button data-p="Table of Contents"><b>Automatic Table 2</b><i>Table of Contents</i><i>Heading 1<em>1</em></i><i>&nbsp;&nbsp;Heading 2<em>2</em></i></button></div>
+dlg.innerHTML=`<div class="card"><h3>Contents &amp; lists</h3>
+<label>Build<select id="toc-kind"></select></label>
+<div id="toc-newcat" class="newc" style="display:none"><input type="text" id="toc-newname" placeholder="New list type, e.g. Plate, Chart, Map"><button id="toc-addcat">Add</button></div>
+<div class="pre" id="toc-pre"><button data-p="Contents"><b>Automatic Table 1</b><i>Contents</i><i>Heading 1<em>1</em></i><i>&nbsp;&nbsp;Heading 2<em>2</em></i></button><button data-p="Table of Contents"><b>Automatic Table 2</b><i>Table of Contents</i><i>Heading 1<em>1</em></i><i>&nbsp;&nbsp;Heading 2<em>2</em></i></button></div>
 <label>Title<input type="text" id="toc-title"></label>
-<label>Show levels<select id="toc-lv">${[1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></label>
-<label>Smart titles (CHAPTER, 1.1, 1.1.1)<input type="checkbox" id="toc-smart"></label>
+<label id="toc-lvrow">Show levels<select id="toc-lv">${[1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></label>
+<label><span id="toc-smlab">Smart titles (CHAPTER, 1.1, 1.1.1)</span><input type="checkbox" id="toc-smart"></label>
 <label>Show page numbers<input type="checkbox" id="toc-num"></label>
 <label>Right-align page numbers<input type="checkbox" id="toc-right"></label>
 <label>Tab leader<select id="toc-leader"><option value="dots">Dots ........</option><option value="dash">Dashes - - - -</option><option value="line">Line ________</option><option value="none">None</option></select></label>
-<div class="btns"><button id="toc-x">Close</button><button id="toc-rm" class="dng">Remove</button><button id="toc-up">Update</button><button id="toc-ok" class="pri">Insert</button></div></div>`;
+<div class="btns"><button id="toc-x">Close</button><button id="toc-rm" class="dng">Remove</button><button id="toc-all">Update all</button><button id="toc-up">Update</button><button id="toc-ok" class="pri">Insert</button></div></div>`;
 document.body.appendChild(dlg);
 const f=id=>document.getElementById(id);
-function fill(o){f('toc-title').value=o.title;f('toc-lv').value=o.levels;f('toc-num').checked=o.nums;f('toc-smart').checked=o.smart!==false;f('toc-right').checked=o.right;f('toc-leader').value=o.leader}
-const read=()=>({title:f('toc-title').value.trim()||'Table of Contents',levels:+f('toc-lv').value,nums:f('toc-num').checked,smart:f('toc-smart').checked,right:f('toc-right').checked,leader:f('toc-leader').value});
-function open(){const o=getOpts(),has=tocEls().length>0;fill(o||DEF);f('toc-rm').style.display=has?'':'none';f('toc-up').style.display=has?'':'none';f('toc-ok').textContent=has?'Apply':'Insert';dlg.classList.add('on')}
+const kindVal=g=>g==='1'?'contents':g.slice(4),gOf=kv=>kv==='contents'?'1':'cat:'+kv;
+function kindOptions(sel){docCats();const s=f('toc-kind');s.innerHTML='';const add=(v,l)=>s.add(new Option(l,v));add('contents','Table of contents');cats().forEach(c=>add(c.key,c.title));add('__new','＋ New list type…');s.value=sel||'contents'}
+function defaults(kv){if(kv==='contents')return {...DEF,kind:'contents'};const c=catBy(kv);return{kind:'cat',key:c.key,label:c.label,rx:c.rx,title:c.title,levels:1,nums:true,right:true,leader:'dots',smart:true}}
+function fill(o){f('toc-title').value=o.title;f('toc-lv').value=o.levels||3;f('toc-num').checked=o.nums;f('toc-smart').checked=o.smart!==false;f('toc-right').checked=o.right;f('toc-leader').value=o.leader}
+function show(kv){const cat=kv!=='contents',g=gOf(kv),has=tocEls(g).length>0,o=getOpts(g)||defaults(kv);fill(o);
+ f('toc-pre').style.display=cat?'none':'';f('toc-lvrow').style.display=cat?'none':'';f('toc-smlab').textContent=cat?'Detect captions automatically ('+catBy(kv).label+' 1:)':'Smart titles (CHAPTER, 1.1, 1.1.1)';
+ f('toc-rm').style.display=has?'':'none';f('toc-up').style.display=has?'':'none';f('toc-ok').textContent=has?'Apply':'Insert';f('toc-all').style.display=groups().length>1?'':'none'}
+const read=()=>{const kv=f('toc-kind').value,base=defaults(kv);return{...base,title:f('toc-title').value.trim()||base.title,levels:+f('toc-lv').value||3,nums:f('toc-num').checked,smart:f('toc-smart').checked,right:f('toc-right').checked,leader:f('toc-leader').value}};
+function open(g='1'){kindOptions(kindVal(g));f('toc-newcat').style.display='none';show(kindVal(g));dlg.classList.add('on')}
+f('toc-kind').onchange=()=>{const v=f('toc-kind').value;if(v==='__new'){f('toc-newcat').style.display='flex';f('toc-newname').focus();return}f('toc-newcat').style.display='none';show(v)};
+f('toc-addcat').onclick=()=>{const c=addCat(f('toc-newname').value);if(!c)return;f('toc-newname').value='';f('toc-newcat').style.display='none';kindOptions(c.key);show(c.key);toast('Added "'+c.label+'" – use the "'+c.label+' caption" paragraph style')};
 dlg.querySelectorAll('.pre button').forEach(b=>b.onclick=()=>{fill({...DEF,title:b.dataset.p});refresh(read());dlg.classList.remove('on')});
 f('toc-ok').onclick=()=>{refresh(read());dlg.classList.remove('on')};
 f('toc-up').onclick=()=>{refresh(read());dlg.classList.remove('on')};
-f('toc-rm').onclick=()=>{tocEls().forEach(e=>e.remove());layout();dlg.classList.remove('on');toast('Table of contents removed')};
+f('toc-all').onclick=()=>{refreshAll();dlg.classList.remove('on')};
+f('toc-rm').onclick=()=>{const g=gOf(f('toc-kind').value);tocEls(g).forEach(e=>e.remove());layout();dlg.classList.remove('on');toast('Removed')};
 f('toc-x').onclick=()=>dlg.classList.remove('on');
 dlg.addEventListener('mousedown',e=>{if(!/INPUT|SELECT/.test(e.target.tagName))e.preventDefault()});
+css.textContent+='\n#tocdlg .newc{display:flex;gap:8px;margin:6px 0}#tocdlg .newc input{flex:1;height:36px;border:1px solid #cdd3df;border-radius:8px;padding:0 8px;font:14px system-ui}#tocdlg .newc button{height:36px;padding:0 14px;border-radius:8px;border:0;background:#2f6fed;color:#fff;font:600 14px system-ui}';
+/* ---------- paragraph style box: Figure / Table / Appendix (and your own) caption styles ---------- */
+const blk=document.getElementById('blk');
+function styleOptions(){if(!blk)return;[...blk.options].filter(o=>o.dataset.capopt).forEach(o=>o.remove());
+ cats().forEach(c=>{const o=new Option(c.key==='appendix'?'Appendix title':c.label+' caption','cap:'+c.key);o.dataset.capopt='1';blk.add(o)});const n=new Option('＋ New list type…','__new');n.dataset.capopt='1';blk.add(n)}
+function blockOfSel(){const r=saved;if(!r||!ed.contains(r.startContainer))return null;let n=r.startContainer;n=n.nodeType===3?n.parentElement:n;while(n&&n!==ed&&!/^(P|DIV|H[1-6]|LI|TD|TH|BLOCKQUOTE)$/.test(n.tagName))n=n.parentElement;return n&&n!==ed?n:null}
+if(blk){['h4','h5','h6'].forEach(v=>{if(![...blk.options].some(o=>o.value==v))blk.add(new Option('Heading '+v[1],v))});
+ blk.addEventListener('change',e=>{const v=blk.value;
+  if(v==='__new'){e.stopImmediatePropagation();open('1');kindOptions('__new');f('toc-kind').value='__new';f('toc-newcat').style.display='flex';setTimeout(()=>f('toc-newname').focus(),50);return}
+  if(v.startsWith('cap:')){e.stopImmediatePropagation();restore();const b=blockOfSel(),k=v.slice(4);if(!b){toast('Tap a paragraph first');return}
+   if(b.dataset.cap===k){delete b.dataset.cap;toast('Caption style removed')}else{b.dataset.cap=k;toast('Marked as '+(catBy(k)?catBy(k).label:k)+' caption – it will appear in that list')}sync();if(window.__upd)window.__upd()}},true)}
+/* ---------- insert caption ---------- */
+const cdlg=document.createElement('div');cdlg.id='capdlg';
+cdlg.innerHTML=`<div class="card"><h3>Insert caption</h3>
+<label>Label<select id="cap-label"></select></label>
+<label>Text<input type="text" id="cap-text" placeholder="e.g. Trace metal concentration"></label>
+<label>Position<select id="cap-pos"><option value="below">Below the selected item</option><option value="above">Above the selected item</option></select></label>
+<div class="btns"><button id="cap-x">Cancel</button><button id="cap-ok" class="pri">Insert</button></div></div>`;
+document.body.appendChild(cdlg);
+css.textContent+='\n'+css.textContent.split('\n').filter(l=>l.includes('#tocdlg')&&!l.includes('.newc')).join('\n').replace(/#tocdlg/g,'#capdlg');
+const c$=id=>document.getElementById(id);
+function capOpen(){docCats();const s=c$('cap-label');s.innerHTML='';cats().forEach(c=>s.add(new Option(c.label,c.key)));c$('cap-pos').value='below';c$('cap-text').value='';cdlg.classList.add('on');setTimeout(()=>c$('cap-text').focus(),60)}
+c$('cap-label').onchange=()=>{c$('cap-pos').value=c$('cap-label').value==='table'?'above':'below'};
+c$('cap-x').onclick=()=>cdlg.classList.remove('on');
+cdlg.addEventListener('mousedown',e=>{if(!/INPUT|SELECT/.test(e.target.tagName))e.preventDefault()});
+c$('cap-ok').onclick=()=>{const key=c$('cap-label').value,c=catBy(key),txt=c$('cap-text').value.trim();cdlg.classList.remove('on');
+ const n=collectCat(c,true).length+1,num=key==='appendix'?String.fromCharCode(64+((n-1)%26)+1):String(n),lab=key==='appendix'?'Appendix '+num:c.label+' '+num;
+ const p=document.createElement('p');p.dataset.cap=key;p.textContent=txt?lab+': '+txt:lab;p.style.cssText='text-align:center;font-style:italic;font-size:13.33px;padding:4px 0 10px;margin:0';
+ restore();let b=curBlock();if(!b)b=ed.lastElementChild;
+ if(c$('cap-pos').value==='above')b.before(p);else b.after(p);layout();toast(lab+' added')};
 /* tap an entry = jump to the heading (like a Word contents list), tap the title = options */
 function goTo(en){let h=ed.querySelector('[data-hid="'+en.dataset.t+'"]');
  if(!h){const t=(en.querySelector('.toc-t')||en).textContent.trim();h=headings(6).find(x=>x.textContent.trim().replace(/\s+/g,' ')===t)}
@@ -123,17 +192,19 @@ function goTo(en){let h=ed.querySelector('[data-hid="'+en.dataset.t+'"]');
 let tap=null,lastGo=0;
 const hit=e=>e.target.closest&&e.target.closest('.toc-e');
 function act(e){const en=hit(e),ti=e.target.closest&&e.target.closest('.toc-title');
- if(ti){open();return true}
+ if(ti){open(ti.dataset.toc);return true}
  if(en&&en.dataset.t){if(Date.now()-lastGo>400){lastGo=Date.now();goTo(en)}return true}
- if(en&&en.classList.contains('toc-empty')){open();return true}return false}
+ if(en&&en.classList.contains('toc-empty')){open(en.dataset.toc);return true}return false}
 ed.addEventListener('pointerdown',e=>{tap=hit(e)||(e.target.closest&&e.target.closest('.toc-title'))?{x:e.clientX,y:e.clientY,t:Date.now()}:null});
 ed.addEventListener('pointerup',e=>{if(!tap)return;const m=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),d=Date.now()-tap.t;tap=null;if(m<12&&d<700)act(e)});
 ed.addEventListener('click',e=>{act(e)});
-/* Insert tab button + heading 4 in the style list */
+/* Insert tab buttons */
 const anchor=document.getElementById('iPaste')||document.getElementById('iBlank');
-if(anchor){const b=document.createElement('button');b.id='iToc';b.title='Automatic table of contents';
- b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h10M17 6h3M17 12h3M17 18h3"/></svg>Contents';anchor.after(b);b.onclick=open}
-const blk=document.getElementById('blk');if(blk)['h4','h5','h6'].forEach(v=>{if(![...blk.options].some(o=>o.value==v))blk.add(new Option('Heading '+v[1],v))});
+if(anchor){const b=document.createElement('button');b.id='iToc';b.title='Table of contents and lists of figures / tables / appendices';
+ b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h10M17 6h3M17 12h3M17 18h3"/></svg>Contents &amp; lists';anchor.after(b);b.onclick=()=>open('1');
+ const c=document.createElement('button');c.id='iCap';c.title='Insert a numbered caption (Figure 1, Table 1, Appendix A ...)';
+ c.innerHTML='<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="2"/><path d="M7 19h10"/></svg>Caption';b.after(c);c.onclick=capOpen}
+styleOptions();docCats();
 /* Word export: entries become paragraphs with a right tab + leader */
 window.tocLinks=(pdf,p,H)=>{const PR=paper.getBoundingClientRect(),k=PR.width/paper.offsetWidth;
  tocEls().forEach(e=>{if(!e.dataset.t)return;const h=ed.querySelector('[data-hid="'+e.dataset.t+'"]');if(!h)return;const r=e.getBoundingClientRect(),y=(r.top-PR.top)/k;
@@ -144,7 +215,7 @@ window.tocPara=c=>{const D=window.docx;
  const anchor=c.dataset.t?'_Toc'+c.dataset.t:null,link=kids=>anchor?[new D.InternalHyperlink({anchor,children:kids})]:kids;
  const run=o=>new D.TextRun({style:'Hyperlink',...o});
  /* Word-native layout: the entries sit inside one TOC field (begin ... end), so Word / WPS / Polaris treat them as a real table of contents */
- const ents=tocEls().filter(e=>e.dataset.t),first=ents[0]===c,last=ents[ents.length-1]===c,o=getOpts()||DEF;
+ const isMain=c.dataset.toc==='1',ents=tocEls(c.dataset.toc).filter(e=>e.dataset.t),first=isMain&&ents[0]===c,last=isMain&&ents[ents.length-1]===c,o=getOpts('1')||DEF;
  const X=s=>{const c=D.ImportedXmlComponent.fromXmlString(s);return(c.root&&c.root[0])?c.root[0]:c};let head=[];
  if(first&&anchor){try{head=[X('<w:r><w:fldChar w:fldCharType="begin"/></w:r>'),X('<w:r><w:instrText xml:space="preserve"> TOC \\o "1-'+o.levels+'" \\h \\z \\u </w:instrText></w:r>'),X('<w:r><w:fldChar w:fldCharType="separate"/></w:r>')]}catch(e){head=[]}}
  let p;
