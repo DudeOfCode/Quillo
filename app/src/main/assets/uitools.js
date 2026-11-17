@@ -83,7 +83,7 @@ function selectBlocks(a,b){if(!a||!b)return toast('Nothing to select');const g=d
 function selPage(){restore();const PR=paper.getBoundingClientRect(),k=PR.width/paper.offsetWidth,H=dim()[1],r=R()||saved,y=((r.getClientRects()[0]||r.getBoundingClientRect()).top-PR.top)/k,p=Math.max(0,Math.floor(y/H));
  const inP=kids().filter(b=>{const q=b.getBoundingClientRect(),t=(q.top-PR.top)/k,bt=(q.bottom-PR.top)/k;return bt>p*H+mg.t&&t<(p+1)*H-mg.b});selectBlocks(inP[0],inP[inP.length-1]);toast('Page '+(p+1)+' selected')}
 function selSection(){restore();const i=secIdx(),sb=sbs(),a=i==0?ed.firstElementChild:sb[i-1].nextElementSibling,b=sb[i]?sb[i].previousElementSibling:ed.lastElementChild;selectBlocks(a,b);toast('Section '+(i+1)+' selected')}
-async function paste(){try{const t=await navigator.clipboard.readText();restore();document.execCommand('insertText',false,t);sync()}catch(e){toast('Clipboard blocked – allow paste or use the keyboard')}}
+async function paste(){if(window.qpasteFromClipboard)return window.qpasteFromClipboard();try{const t=await navigator.clipboard.readText();restore();document.execCommand('insertText',false,t);sync()}catch(e){toast('Clipboard blocked – allow paste or use the keyboard')}}
 mini.addEventListener('click',()=>{setMode('on',true);lastKey=''});
 m.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
  if(a=='fold'){setMode('folded');return}
