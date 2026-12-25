@@ -193,21 +193,38 @@ const sync=()=>{
   }, 300);
 };
 
+/* ---------- improved split / keep-together helpers ---------- */
+function isCoverLike(b){
+  /* Heuristic: first-page title/cover content that should stay together */
+  if(!b || b.classList.contains('sb') || b.classList.contains('pb')) return false;
+  const cs = getComputedStyle(b);
+  const centered = (cs.textAlign === 'center' || cs.textAlign === 'center');
+  const hasImg = !!b.querySelector('img');
+  const short = (b.textContent || '').replace(/\s+/g,' ').trim().length < 220;
+  const bigPad = (parseFloat(cs.paddingTop)||0) + (parseFloat(cs.paddingBottom)||0) > 24
+              || (parseFloat(cs.marginTop)||0) + (parseFloat(cs.marginBottom)||0) > 24;
+  return (centered && (hasImg || short || bigPad)) || hasImg && short;
+}
 function canSplit(b){
   if(!/^(P|DIV|BLOCKQUOTE)$/.test(b.tagName)) return false;
   if(b.classList.contains('sb')||b.classList.contains('pb')||b.dataset.kl||b.dataset.toc) return false;
   if(b.querySelector('img,table,ul,ol,h1,h2,h3,h4,h5,h6')) return false;
-  return (b.textContent || '').replace(/\s+/g,' ').trim().length > 120;
+  if(isCoverLike(b)) return false; /* never split cover-style blocks */
+  /* Allow splitting slightly shorter blocks so overflow is less likely */
+  return (b.textContent || '').replace(/\s+/g,' ').trim().length > 80;
 }
 function splitBlock(b,p){
   const H = dim()[1];
   const lh = parseFloat(getComputedStyle(b).lineHeight) || 21;
+  /* Consistent usable bottom: page edge minus the larger of bottom margin or footer reserve */
+  const footerReserve = Math.max(40, Math.min(Math.max(mg.f || 48, mg.b * 0.5), 64));
+  const contentBottom = (pp) => (pp + 1) * H - Math.max(mg.b, footerReserve + 12);
   let first = true, did = false;
   for(let g = 0; g < 60; g++){
     const PR = paper.getBoundingClientRect();
     const tn = [];
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
-    const lim = (p + 1) * H - mg.b;
+    const lim = contentBottom(p);
     let n, tot = 0;
     while(n = w.nextNode()){
       if(n.length && !n.parentElement.closest('.pgbrk')){
@@ -247,7 +264,8 @@ function splitBlock(b,p){
     const top = r0.y;
     if(first){
       const f = rc(0);
-      if(f && top - f.y < lh * 2.2) return false;
+      /* Stronger orphan protection: need at least ~2.5 lines before a break */
+      if(f && top - f.y < lh * 2.5) return false;
       first = false;
     }
     if(breakAt < 8) return did;
@@ -258,6 +276,7 @@ function splitBlock(b,p){
     const sp = document.createElement('span');
     sp.className = 'pgbrk';
     sp.contentEditable = 'false';
+    /* Spacer pushes the remainder cleanly onto the next page content top */
     sp.style.height = Math.max(0, (p + 1) * H + mg.t - top) + 'px';
     if(o > 0) nd.splitText(o).before(sp);
     else nd.before(sp);
@@ -272,9 +291,15 @@ function layout(){
   ed.querySelectorAll('.pgbrk').forEach(x => x.remove());
   ed.normalize();
   const [W, H] = dim();
-  // Reserve space for page number footer so text never overlaps it
-  const footerReserve = Math.max(36, Math.min(mg.b * 0.55, 56));
-  const us = H - mg.t - mg.b;
+  /*
+   * Header / footer reserve
+   * - header zone lives inside top margin (mg.t); we keep content starting at mg.t
+   * - footer zone + page number live inside bottom margin; we reserve extra so text
+   *   never crosses the bottom corner marks or overlaps the page number.
+   */
+  const headerReserve = Math.max(0, Math.min(mg.h || 48, mg.t * 0.45));
+  const footerReserve = Math.max(40, Math.min(Math.max(mg.f || 48, mg.b * 0.55), 68));
+  const us = H - mg.t - mg.b; /* theoretical content height */
   paper.style.width = W + 'px';
   ed.style.padding = `${mg.t}px ${mg.r}px ${mg.b}px ${mg.l}px`;
   ed.style.minHeight = '';
@@ -282,19 +307,24 @@ function layout(){
   kids.forEach(b => { b.style.marginTop = ''; });
   let force = false, fp = 0;
   sbP = [];
-  for(const b of kids){
+  /* Detect a run of cover-like blocks at the start of the document */
+  let coverEnd = -1;
+  for(let i = 0; i < Math.min(kids.length, 18); i++){
+    const b = kids[i];
+    if(b.classList.contains('sb') || b.classList.contains('pb')) break;
+    if(isCoverLike(b) || (/^H[1-6]$/.test(b.tagName) && i < 6) ||
+       ((b.textContent||'').replace(/\s+/g,' ').trim().length === 0 && i < 12)){
+      coverEnd = i;
+    } else if(coverEnd >= 0 && i > coverEnd + 2) break;
+  }
+  for(let bi = 0; bi < kids.length; bi++){
+    const b = kids[bi];
     if(b.classList.contains('pgbrk')) continue;
     let t = b.offsetTop, h = b.offsetHeight;
     let p = Math.floor(t / H);
     let st = p * H + mg.t;
-    // Content must end above footer zone
-    let en = (p + 1) * H - mg.b - footerReserve + mg.b; // usable bottom inside padding box approx
-    // Simpler: page bottom edge minus footerReserve
-    en = (p + 1) * H - footerReserve;
-    // But content is inside padding - offsetTop is relative to ed border box including padding
-    // offsetTop of children is from ed padding edge... actually from offsetParent content
-    // Keep consistent with prior math: en = (p+1)*H - mg.b was original usable
-    en = (p + 1) * H - Math.max(mg.b, footerReserve + 8);
+    /* Hard usable bottom – content must stay above this line (matches corner marks) */
+    let en = (p + 1) * H - Math.max(mg.b, footerReserve + 14);
     let nx = (p + 1) * H + mg.t;
     let sh = 0;
     if(force){
@@ -302,17 +332,40 @@ function layout(){
       force = false;
     } else if(t < st){
       sh = st - t;
-    } else if((/^H[1-6]$/.test(b.tagName) || b.dataset.kn) && t > st && t + h + 48 > en){
+    } else if((/^H[1-6]$/.test(b.tagName) || b.dataset.kn) && t > st && t + h + 56 > en){
+      /* Headings prefer to start a new page rather than sit alone at the bottom */
       sh = nx - t;
-    } else if(t + h > en && h <= us * 0.85 && t > st + 8 && !b.classList.contains('pb') && !canSplit(b)){
+    } else if(t + h > en && h <= us * 0.88 && t > st + 6 && !b.classList.contains('pb') && !canSplit(b)){
       sh = nx - t;
+    }
+    /* Title / cover page: keep the whole early cover run on page 0 when possible */
+    if(bi <= coverEnd && p === 0){
+      const groupBottom = (() => {
+        let maxB = t + h;
+        for(let j = bi; j <= coverEnd; j++){
+          const bj = kids[j];
+          if(!bj) continue;
+          maxB = Math.max(maxB, bj.offsetTop + bj.offsetHeight);
+        }
+        return maxB;
+      })();
+      const page0Bottom = H - Math.max(mg.b, footerReserve + 14);
+      if(groupBottom > page0Bottom && t > st + 4){
+        /* Group would overflow page 1 – leave it; we prefer a slightly tight cover
+           over splitting the title page. Only push if the *current* block alone
+           already starts past the usable area. */
+        if(t + h > page0Bottom && h < us * 0.92){
+          /* Still allow a single oversized block to move if it is not the logo block */
+          if(!b.querySelector('img')) sh = Math.max(sh, nx - t);
+        }
+      }
     }
     if(sh > 0){
       b.style.marginTop = sh + 'px';
       t = b.offsetTop; h = b.offsetHeight;
       p = Math.floor(t / H);
       st = p * H + mg.t;
-      en = (p + 1) * H - Math.max(mg.b, footerReserve + 8);
+      en = (p + 1) * H - Math.max(mg.b, footerReserve + 14);
       nx = (p + 1) * H + mg.t;
     }
     if(t + h > en && !b.classList.contains('sb') && !b.classList.contains('pb')){
@@ -320,8 +373,18 @@ function layout(){
         if(!splitBlock(b, p) && t > st){
           b.style.marginTop = (nx - t + sh) + 'px';
         }
-      } else if(h <= us && t > st){
+      } else if(h <= us * 0.95 && t > st){
         b.style.marginTop = (nx - t + sh) + 'px';
+      }
+    }
+    /* Final safety: if after all adjustments the block still crosses the mark, push it */
+    t = b.offsetTop; h = b.offsetHeight;
+    p = Math.floor(t / H);
+    en = (p + 1) * H - Math.max(mg.b, footerReserve + 14);
+    if(t + h > en + 2 && !b.classList.contains('sb') && !b.classList.contains('pb') && t > p * H + mg.t + 4){
+      const push = ((p + 1) * H + mg.t) - t;
+      if(push > 0 && h <= us * 0.98){
+        b.style.marginTop = ((parseFloat(b.style.marginTop) || 0) + push) + 'px';
       }
     }
     if(b.classList.contains('pb')){ fp = Math.floor(b.offsetTop / H); force = true; }
@@ -347,10 +410,17 @@ function layout(){
     } else n++;
     const f = document.createElement('div');
     f.className = 'pf';
-    // Place page number inside bottom margin, never over content
-    f.style.top = ((p + 1) * H - (mg.f || 48) - 16) + 'px';
-    /* WPS-style corner marks: end of header area (top) and start of footer area (bottom) */
-    [[mg.l,mg.t,'tl'],[W-mg.r,mg.t,'tr'],[mg.l,H-mg.b,'bl'],[W-mg.r,H-mg.b,'br']].forEach(([x,y,k])=>{const m=document.createElement('div');m.className='cm '+k;m.style.left=(k[1]=='l'?x-18:x)+'px';m.style.top=(p*H+(k[0]=='t'?y-18:y))+'px';paper.appendChild(m)});
+    /* Page number sits inside the footer zone (bottom margin), never over content */
+    const footerZone = Math.max(mg.f || 48, footerReserve * 0.7);
+    f.style.top = ((p + 1) * H - footerZone - 4) + 'px';
+    /* WPS-style corner marks: top of content area & start of footer area */
+    [[mg.l,mg.t,'tl'],[W-mg.r,mg.t,'tr'],[mg.l,H-mg.b,'bl'],[W-mg.r,H-mg.b,'br']].forEach(([x,y,k])=>{
+      const m=document.createElement('div');
+      m.className='cm '+k;
+      m.style.left=(k[1]=='l'?x-18:x)+'px';
+      m.style.top=(p*H+(k[0]=='t'?y-18:y))+'px';
+      paper.appendChild(m);
+    });
     f.style.left = mg.l + 'px';
     f.style.right = mg.r + 'px';
     f.style.textAlign = c.align || 'center';
